@@ -7,6 +7,12 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      build_installer:
+        description: "Build Windows NSIS installer and publish GitHub Release"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -18,7 +24,82 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      needs_installer: ${{ steps.check.outputs.needs_installer }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect whether Windows installer rebuild is needed
+        id: check
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_BUILD_INSTALLER: ${{ inputs.build_installer }}
+          REF_NAME: ${{ github.ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$INPUT_BUILD_INSTALLER" = "true" ]; then
+              echo "needs_installer=true" >> "$GITHUB_OUTPUT"
+              echo "Manual dispatch with build_installer=true"
+            else
+              echo "needs_installer=false" >> "$GITHUB_OUTPUT"
+              echo "Manual dispatch with build_installer=false (site deploy only)"
+            fi
+            exit 0
+          fi
+
+          if [[ "$REF_NAME" == refs/tags/v* ]]; then
+            echo "needs_installer=true" >> "$GITHUB_OUTPUT"
+            echo "Version tag detected: $REF_NAME"
+            exit 0
+          fi
+
+          if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "needs_installer=true" >> "$GITHUB_OUTPUT"
+            echo "No previous SHA available; running installer build"
+            exit 0
+          fi
+
+          CHANGED_FILES=""
+          if git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            CHANGED_FILES=$(git diff --name-only "$BEFORE_SHA" "$CURRENT_SHA")
+          else
+            git fetch --depth=1 origin "$BEFORE_SHA" 2>/dev/null || true
+            if git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              CHANGED_FILES=$(git diff --name-only "$BEFORE_SHA" "$CURRENT_SHA")
+            elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+              CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD)
+            else
+              echo "needs_installer=true" >> "$GITHUB_OUTPUT"
+              echo "Unable to determine changed files; running installer build"
+              exit 0
+            fi
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          PATTERN='^(src/|electron/|shared/|build/|package\.json$|package-lock\.json$|electron-builder\.yml$|index\.html$|vite\.config\.ts$|tsconfig(\.electron)?\.json$)'
+          if echo "$CHANGED_FILES" | grep -Eq "$PATTERN"; then
+            echo "needs_installer=true" >> "$GITHUB_OUTPUT"
+            echo "Desktop app files changed; running Windows installer build"
+          else
+            echo "needs_installer=false" >> "$GITHUB_OUTPUT"
+            echo "Only site/docs files changed; skipping Windows installer build"
+          fi
+
   build-windows:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.needs_installer == 'true'
     runs-on: windows-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
@@ -100,7 +181,10 @@ jobs:
           retention-days: 14
 
   publish-release:
-    needs: build-windows
+    needs:
+      - detect-changes
+      - build-windows
+    if: needs.detect-changes.outputs.needs_installer == 'true' && needs.build-windows.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Download Windows installer artifact
@@ -130,8 +214,17 @@ jobs:
 
   deploy-pages:
     needs:
+      - detect-changes
       - build-windows
       - publish-release
+    if: |
+      always() &&
+      !cancelled() &&
+      needs.detect-changes.result == 'success' &&
+      (
+        needs.detect-changes.outputs.needs_installer == 'false' ||
+        (needs.build-windows.result == 'success' && needs.publish-release.result == 'success')
+      )
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -140,20 +233,83 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download release metadata
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static download site
+        run: npm run build:site
+
+      - name: Download newly built release metadata
+        if: needs.detect-changes.outputs.needs_installer == 'true'
         uses: actions/download-artifact@v4
         with:
           name: windows-installer
           path: release-meta
 
-      - name: Assemble static site
+      - name: Copy newly built release.json into dist-site
+        if: needs.detect-changes.outputs.needs_installer == 'true'
         run: |
-          rm -rf _site
-          mkdir -p _site
-          cp -r website/* _site/
-          cp assets/logo.png _site/logo.png
-          cp release-meta/release.json _site/release.json
-          touch _site/.nojekyll
+          cp release-meta/release.json dist-site/release.json
+
+      - name: Fetch latest GitHub Release metadata for site-only deploy
+        if: needs.detect-changes.outputs.needs_installer == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-meta
+
+          if gh release download --repo "$REPO" --pattern "release.json" --dir release-meta 2>/dev/null && [ -s release-meta/release.json ]; then
+            cp release-meta/release.json dist-site/release.json
+            echo "Copied release.json from latest GitHub Release asset"
+            exit 0
+          fi
+
+          if gh api "repos/${REPO}/releases/latest" > release-meta/api-latest.json 2>/dev/null; then
+            python3 - <<'PY'
+          import json
+          import os
+          import re
+
+          repo = os.environ["REPO"]
+          with open("release-meta/api-latest.json", "r", encoding="utf-8") as f:
+              rel = json.load(f)
+
+          tag = rel.get("tag_name") or "v1.0.0"
+          version = tag.lstrip("vV") or "1.0.0"
+          assets = rel.get("assets") or []
+          exe = next((a for a in assets if str(a.get("name", "")).lower().endswith(".exe")), None)
+          body = rel.get("body") or ""
+          sha_match = re.search(r"SHA-256[:\s`*]+([a-f0-9]{64})", body, re.IGNORECASE)
+
+          meta = {
+              "version": version,
+              "tag": tag,
+              "filename": exe["name"] if exe else "AGY-Skill-Vault-win-x64.exe",
+              "downloadUrl": exe["browser_download_url"] if exe else rel.get("html_url"),
+              "releaseUrl": rel.get("html_url"),
+              "sha256": sha_match.group(1).lower() if sha_match else None,
+              "sizeBytes": exe.get("size", 0) if exe else 0,
+              "builtAt": exe.get("updated_at") if exe else rel.get("published_at"),
+              "repo": repo,
+          }
+          with open("dist-site/release.json", "w", encoding="utf-8") as f:
+              json.dump(meta, f, indent=2)
+          print(f"Generated dist-site/release.json from GitHub API for {tag}")
+          PY
+          else
+            echo "No published GitHub Release found yet; site will use live fallback."
+          fi
+
+      - name: Add .nojekyll marker
+        run: touch dist-site/.nojekyll
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -161,7 +317,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: dist-site
 
       - name: Deploy to GitHub Pages
         id: deployment
