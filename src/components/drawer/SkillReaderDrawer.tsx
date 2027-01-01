@@ -43,6 +43,7 @@ import {
   formatShortDateTime,
 } from '@/lib/utils';
 import { getCategoryLabel, getEffectiveCategoryId } from '@/lib/recommendations';
+import { isTauriRuntime, vaultApi } from '@/lib/vaultBridge';
 
 export interface SkillReaderDrawerProps {
   skill: SkillEntry | null;
@@ -169,8 +170,7 @@ export function SkillReaderDrawer({
     setNoteStatus('saved');
 
     let cancelled = false;
-    const api = window.agyVault;
-    if (!api) {
+    if (!isTauriRuntime()) {
       setDetail({
         content: skill.content ?? skill.description ?? '',
         rawMarkdown: skill.content ?? skill.description ?? '',
@@ -184,7 +184,7 @@ export function SkillReaderDrawer({
       try {
         setDetailLoading(true);
         setDetailError(null);
-        const loaded = await api.readSkillDetail(skill.id);
+        const loaded = await vaultApi.readSkillDetail(skill.id);
         if (!cancelled) {
           setDetail(loaded);
           // Expand top-level directories automatically for quick orientation
@@ -221,11 +221,11 @@ export function SkillReaderDrawer({
   }, []);
 
   const retryLoadDetail = async () => {
-    if (!skill || !window.agyVault) return;
+    if (!skill || !isTauriRuntime()) return;
     try {
       setDetailLoading(true);
       setDetailError(null);
-      const loaded = await window.agyVault.readSkillDetail(skill.id);
+      const loaded = await vaultApi.readSkillDetail(skill.id);
       setDetail(loaded);
       setDetailLoading(false);
     } catch (err) {
@@ -235,13 +235,13 @@ export function SkillReaderDrawer({
   };
 
   const handleOpenBundleFile = async (relPath: string) => {
-    if (!skill || !window.agyVault) return;
+    if (!skill || !isTauriRuntime()) return;
     setSelectedBundlePath(relPath);
     setBundleError(null);
     setBundlePreview(null);
     setBundleLoading(true);
     try {
-      const result = await window.agyVault.readBundleTextFile(skill.id, relPath);
+      const result = await vaultApi.readBundleTextFile(skill.id, relPath);
       setBundlePreview(result);
     } catch (err) {
       setBundleError(err instanceof Error ? err.message : 'Gagal membaca file bundle.');

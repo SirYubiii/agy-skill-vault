@@ -269,25 +269,19 @@ export interface VaultApi {
   updateSkillCuration(
     skillId: string,
     patch: Partial<Omit<SkillCuration, 'updatedAt'>>
-  ): Promise<CurationStoreData>;
-  recordUsage(skillId: string, event: 'open' | 'copy' | 'explorer'): Promise<CurationStoreData>;
-  setDormantHidden(skillId: string, hidden: boolean): Promise<CurationStoreData>;
+  ): Promise<VaultSnapshot>;
+  recordUsage(skillId: string, event: 'open' | 'copy' | 'explorer'): Promise<VaultSnapshot>;
+  setDormantHidden(skillId: string, hidden: boolean): Promise<VaultSnapshot>;
   upsertCustomCategory(
     cat: Pick<CustomCategoryDef, 'id' | 'label' | 'description'>
-  ): Promise<CurationStoreData>;
-  deleteCustomCategory(id: string): Promise<CurationStoreData>;
-  updatePreferences(patch: Partial<UserPreferences>): Promise<CurationStoreData>;
-  purgeOrphan(skillId: string): Promise<CurationStoreData>;
+  ): Promise<VaultSnapshot>;
+  deleteCustomCategory(id: string): Promise<VaultSnapshot>;
+  updatePreferences(patch: Partial<UserPreferences>): Promise<VaultSnapshot>;
+  purgeOrphan(skillId: string): Promise<VaultSnapshot>;
   exportBackup(): Promise<BackupOperationResult>;
   importBackup(): Promise<BackupOperationResult>;
   onVaultUpdated(cb: (snapshot: VaultSnapshot) => void): () => void;
   onWatcherStateChanged(cb: (state: WatcherState) => void): () => void;
-}
-
-declare global {
-  interface Window {
-    agyVault?: VaultApi;
-  }
 }
 
 export const DEFAULT_PREFERENCES: UserPreferences = {

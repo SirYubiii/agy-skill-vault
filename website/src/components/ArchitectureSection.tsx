@@ -29,7 +29,7 @@ const EDITORIAL_ROWS = [
     num: '03',
     title: 'Deteksi Otomatis Real-Time',
     description:
-      'Chokidar file watcher memantau tiga direktori skill lokal. Saat kamu menambah, mengubah, atau menghapus skill di Antigravity, daftar langsung diperbarui tanpa restart.',
+      'Rust file watcher (notify) di atas Tauri v2 memantau tiga direktori skill lokal. Saat kamu menambah, mengubah, atau menghapus skill di Antigravity, daftar langsung diperbarui tanpa restart.',
   },
   {
     num: '04',
@@ -93,7 +93,7 @@ export function ArchitectureSection() {
                   <ArrowsClockwise size={16} className="shrink-0 text-accent-text" aria-hidden="true" />
                   <ShieldCheck size={16} className="shrink-0 text-accent-text" aria-hidden="true" />
                   <span className="text-[0.84375rem] font-semibold text-ink-primary">
-                    Chokidar Watcher + Read-Only Guard
+                    Rust File Watcher (notify) + Read-Only Guard
                   </span>
                 </div>
                 <p className="mt-1.5 text-[0.8125rem] leading-[1.5] text-ink-secondary">
@@ -116,7 +116,7 @@ export function ArchitectureSection() {
                       className="h-5 w-5 rounded-[3px] object-contain"
                     />
                     <span className="font-heading text-[0.9375rem] font-semibold uppercase tracking-[0.02em] text-ink-primary">
-                      AGY Skill Vault
+                      AGY Skill Vault (Tauri v2)
                     </span>
                   </div>
                   <p className="mt-1.5 text-[0.8125rem] leading-[1.5] text-ink-secondary">

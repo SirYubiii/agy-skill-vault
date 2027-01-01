@@ -6,9 +6,10 @@ import type {
   VaultSnapshot,
 } from '@shared/types';
 import type { ToastItem, ToastTone } from '@/components/shell/types';
+import { isTauriRuntime, vaultApi } from '@/lib/vaultBridge';
 
 const MISSING_BRIDGE_ERROR =
-  'Bridge desktop Electron tidak aktif. Jalankan aplikasi melalui Electron (npm run dev).';
+  'Bridge desktop Tauri tidak aktif. Jalankan aplikasi melalui Tauri (npm run dev).';
 
 export function useVault() {
   const [snapshot, setSnapshot] = useState<VaultSnapshot | null>(null);
@@ -52,8 +53,7 @@ export function useVault() {
   }, []);
 
   useEffect(() => {
-    const api = window.agyVault;
-    if (!api) {
+    if (!isTauriRuntime()) {
       setError(MISSING_BRIDGE_ERROR);
       setLoading(false);
       return;
@@ -65,7 +65,7 @@ export function useVault() {
       try {
         setLoading(true);
         setError(null);
-        const initial = await api.getSnapshot();
+        const initial = await vaultApi.getSnapshot();
         if (!cancelled) {
           setSnapshot(initial);
           setLoading(false);
@@ -82,7 +82,7 @@ export function useVault() {
 
     void loadInitial();
 
-    const unsubVault = api.onVaultUpdated((nextSnapshot) => {
+    const unsubVault = vaultApi.onVaultUpdated((nextSnapshot) => {
       if (cancelled) return;
       setSnapshot(nextSnapshot);
       if (nextSnapshot.watcher.lastChangeSummary) {
@@ -90,7 +90,7 @@ export function useVault() {
       }
     });
 
-    const unsubWatcher = api.onWatcherStateChanged((nextWatcher) => {
+    const unsubWatcher = vaultApi.onWatcherStateChanged((nextWatcher) => {
       if (cancelled) return;
       setSnapshot((prev) => (prev ? { ...prev, watcher: nextWatcher } : prev));
     });
@@ -103,8 +103,7 @@ export function useVault() {
   }, [pushToast]);
 
   const rescan = useCallback(async () => {
-    const api = window.agyVault;
-    if (!api) {
+    if (!isTauriRuntime()) {
       setError(MISSING_BRIDGE_ERROR);
       return;
     }
@@ -112,7 +111,7 @@ export function useVault() {
       setSnapshot((prev) =>
         prev ? { ...prev, watcher: { ...prev.watcher, status: 'scanning' } } : prev
       );
-      const next = await api.rescan();
+      const next = await vaultApi.rescan();
       setSnapshot(next);
       setError(null);
       pushToast(`Pemindaian selesai: ${next.stats.totalPrimary} entri utama ditemukan`, 'success');
@@ -124,13 +123,12 @@ export function useVault() {
   }, [pushToast]);
 
   const retryWatcher = useCallback(async () => {
-    const api = window.agyVault;
-    if (!api) {
+    if (!isTauriRuntime()) {
       setError(MISSING_BRIDGE_ERROR);
       return;
     }
     try {
-      const nextWatcher = await api.retryWatcher();
+      const nextWatcher = await vaultApi.retryWatcher();
       setSnapshot((prev) => (prev ? { ...prev, watcher: nextWatcher } : prev));
       if (nextWatcher.status === 'watching') {
         pushToast('Pemantauan direktori aktif kembali', 'success');
@@ -145,11 +143,10 @@ export function useVault() {
 
   const updateCuration = useCallback(
     async (skillId: string, patch: Partial<Omit<SkillCuration, 'updatedAt'>>) => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const nextCuration = await api.updateSkillCuration(skillId, patch);
-        setSnapshot((prev) => (prev ? { ...prev, curation: nextCuration } : prev));
+        const nextSnapshot = await vaultApi.updateSkillCuration(skillId, patch);
+        setSnapshot(nextSnapshot);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Gagal menyimpan kurasi lokal.';
         pushToast(msg, 'error');
@@ -169,11 +166,10 @@ export function useVault() {
 
   const recordUsage = useCallback(
     async (skillId: string, event: 'open' | 'copy' | 'explorer') => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const nextCuration = await api.recordUsage(skillId, event);
-        setSnapshot((prev) => (prev ? { ...prev, curation: nextCuration } : prev));
+        const nextSnapshot = await vaultApi.recordUsage(skillId, event);
+        setSnapshot(nextSnapshot);
       } catch {
         // Usage telemetry is best-effort local state; do not interrupt user flow
       }
@@ -183,11 +179,10 @@ export function useVault() {
 
   const setDormantHidden = useCallback(
     async (skillId: string, hidden: boolean) => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const nextCuration = await api.setDormantHidden(skillId, hidden);
-        setSnapshot((prev) => (prev ? { ...prev, curation: nextCuration } : prev));
+        const nextSnapshot = await vaultApi.setDormantHidden(skillId, hidden);
+        setSnapshot(nextSnapshot);
         pushToast(
           hidden
             ? 'Skill disembunyikan dari pengingat tidak aktif'
@@ -204,11 +199,10 @@ export function useVault() {
 
   const upsertCustomCategory = useCallback(
     async (cat: Pick<CustomCategoryDef, 'id' | 'label' | 'description'>) => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const nextCuration = await api.upsertCustomCategory(cat);
-        setSnapshot((prev) => (prev ? { ...prev, curation: nextCuration } : prev));
+        const nextSnapshot = await vaultApi.upsertCustomCategory(cat);
+        setSnapshot(nextSnapshot);
         pushToast(`Kategori "${cat.label}" disimpan`, 'success');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Gagal menyimpan kategori kustom.';
@@ -220,11 +214,10 @@ export function useVault() {
 
   const deleteCustomCategory = useCallback(
     async (id: string) => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const nextCuration = await api.deleteCustomCategory(id);
-        setSnapshot((prev) => (prev ? { ...prev, curation: nextCuration } : prev));
+        const nextSnapshot = await vaultApi.deleteCustomCategory(id);
+        setSnapshot(nextSnapshot);
         pushToast('Kategori kustom dihapus', 'info');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Gagal menghapus kategori kustom.';
@@ -236,11 +229,10 @@ export function useVault() {
 
   const updatePreferences = useCallback(
     async (patch: Partial<UserPreferences>) => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const nextCuration = await api.updatePreferences(patch);
-        setSnapshot((prev) => (prev ? { ...prev, curation: nextCuration } : prev));
+        const nextSnapshot = await vaultApi.updatePreferences(patch);
+        setSnapshot(nextSnapshot);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Gagal menyimpan preferensi lokal.';
         pushToast(msg, 'error');
@@ -251,11 +243,10 @@ export function useVault() {
 
   const purgeOrphan = useCallback(
     async (skillId: string) => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const nextCuration = await api.purgeOrphan(skillId);
-        setSnapshot((prev) => (prev ? { ...prev, curation: nextCuration } : prev));
+        const nextSnapshot = await vaultApi.purgeOrphan(skillId);
+        setSnapshot(nextSnapshot);
         pushToast('Metadata yatim dihapus permanen dari DB lokal', 'info');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Gagal menghapus metadata yatim.';
@@ -266,10 +257,9 @@ export function useVault() {
   );
 
   const exportBackup = useCallback(async () => {
-    const api = window.agyVault;
-    if (!api) return;
+    if (!isTauriRuntime()) return;
     try {
-      const result = await api.exportBackup();
+      const result = await vaultApi.exportBackup();
       if (result.canceled) return;
       if (result.ok) {
         pushToast('Cadangan metadata JSON berhasil diekspor', 'success');
@@ -283,13 +273,12 @@ export function useVault() {
   }, [pushToast]);
 
   const importBackup = useCallback(async () => {
-    const api = window.agyVault;
-    if (!api) return;
+    if (!isTauriRuntime()) return;
     try {
-      const result = await api.importBackup();
+      const result = await vaultApi.importBackup();
       if (result.canceled) return;
       if (result.ok) {
-        const next = await api.getSnapshot();
+        const next = await vaultApi.getSnapshot();
         setSnapshot(next);
         pushToast(
           `Cadangan diimpor (${result.importedCount ?? 0} entri metadata)`,
@@ -307,9 +296,8 @@ export function useVault() {
   const copyText = useCallback(
     async (text: string, label: string, skillId?: string) => {
       try {
-        const api = window.agyVault;
-        if (api) {
-          await api.copyToClipboard(text);
+        if (isTauriRuntime()) {
+          await vaultApi.copyToClipboard(text);
         } else if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(text);
         } else {
@@ -329,10 +317,9 @@ export function useVault() {
 
   const openInExplorer = useCallback(
     async (skillId: string) => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const res = await api.openInExplorer(skillId);
+        const res = await vaultApi.openInExplorer(skillId);
         if (res.ok) {
           void recordUsage(skillId, 'explorer');
         } else {
@@ -348,10 +335,9 @@ export function useVault() {
 
   const openInEditor = useCallback(
     async (skillId: string) => {
-      const api = window.agyVault;
-      if (!api) return;
+      if (!isTauriRuntime()) return;
       try {
-        const res = await api.openInEditor(skillId);
+        const res = await vaultApi.openInEditor(skillId);
         if (res.ok) {
           void recordUsage(skillId, 'explorer');
         } else {

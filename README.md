@@ -14,7 +14,7 @@
       <img src="https://img.shields.io/github/v/release/SirYubiii/agy-skill-vault?style=flat-square&color=22C55E&labelColor=0F172A" alt="Rilis GitHub Terbaru" />
     </a>
     <img src="https://img.shields.io/badge/Platform-Windows%20x64-0F172A?style=flat-square&labelColor=162032" alt="Platform Windows x64" />
-    <img src="https://img.shields.io/badge/Stack-Electron%20%C2%B7%20React%2019%20%C2%B7%20TypeScript-162032?style=flat-square&labelColor=0F172A" alt="Stack Teknologi" />
+    <img src="https://img.shields.io/badge/Stack-Tauri%20v2%20%C2%B7%20Rust%20%C2%B7%20React%2019-162032?style=flat-square&labelColor=0F172A" alt="Stack Teknologi" />
   </p>
 
   <p>
@@ -68,7 +68,7 @@
 
 - **Beranda 3 Rak:** Rak `Sering Dipakai` (berdasarkan pin dan interaksi lokal nyata, dengan tampilan cold-start jujur saat belum ada riwayat), `Direkomendasikan` (aturan deterministik lokal dengan alasan 1 baris), serta `Jarang / Lama Tidak Dipakai` dengan pilihan ambang hari dan aksi `Buka` / `Sembunyikan`.
 - **Unified Pack Grouping:** Plugin multi-skill dikelompokkan dalam satu Pack Card bertumpuk yang dapat dibuka ke Pack Drill-Down, berdampingan dengan mode `Semua Skill` (datar) dan opsi pengelompokan suite `custom`.
-- **Live Auto-Update via `chokidar`:** Memantau ketiga direktori skill lokal secara otomatis dengan debounce saat ada skill baru, perubahan, atau penghapusan, plus tombol `Pindai Ulang` manual.
+- **Live Auto-Update via Rust Watcher (`notify`):** Memantau ketiga direktori skill lokal secara otomatis dengan debounce saat ada skill baru, perubahan, atau penghapusan, plus tombol `Pindai Ulang` manual.
 - **Reader Drawer 3 Tab:**
   - `Dokumen`: Markdown GFM aman (toggle `Rendered` / `Raw`), blok kode siap salin, frontmatter lengkap, serta perbandingan salinan duplikat (`Identik` / `Berbeda isi`).
   - `File Bundle`: Pohon file baca-saja untuk menelusuri isi teks ringan di dalam folder skill tanpa mengeksekusi script.
@@ -78,7 +78,7 @@
 
 ## Unduh &amp; Instalasi Cepat
 
-1. Unduh installer Windows x64 terbaru (`AGY Skill Vault-*-win-x64.exe`) melalui **[siryubiii.github.io/agy-skill-vault](https://siryubiii.github.io/agy-skill-vault/)** (dilengkapi detail ukuran, tanggal build, dan checksum SHA-256) atau langsung dari **[GitHub Releases](https://github.com/SirYubiii/agy-skill-vault/releases/latest)**.
+1. Unduh installer Windows x64 terbaru (`AGY Skill Vault_*_x64-setup.exe`) melalui **[siryubiii.github.io/agy-skill-vault](https://siryubiii.github.io/agy-skill-vault/)** (dilengkapi detail ukuran, tanggal build, dan checksum SHA-256) atau langsung dari **[GitHub Releases](https://github.com/SirYubiii/agy-skill-vault/releases/latest)**. Installer berbasis Tauri v2 + WebView2 bawaan Windows sehingga jauh lebih ringan (~5 hingga 10 MB).
 2. Jalankan file installer. Jika **Windows SmartScreen** muncul karena aplikasi belum memakai sertifikat penandatanganan berbayar, klik **More info** lalu **Run anyway**.
 3. Buka **AGY Skill Vault**. Aplikasi langsung memindai ketiga direktori skill global Antigravity secara otomatis.
 
@@ -92,14 +92,14 @@ flowchart LR
     R3["builtin<br/>~/.gemini/antigravity/builtin/skills"]
   end
 
-  subgraph Main["Electron Main Process"]
-    Scan["Read-Only Scanner<br/>(YAML + plugin.json)"]
-    Watch["Chokidar Watcher<br/>(Debounce Live Update)"]
+  subgraph Backend["Tauri v2 Rust Backend"]
+    Scan["Read-Only Scanner<br/>(serde_yaml + plugin.json)"]
+    Watch["notify Watcher<br/>(Debounce Live Update)"]
     Store["Atomic Curation Store<br/>(%APPDATA%/agy-skill-vault/curation.json)"]
   end
 
-  IPC["Preload IPC Bridge<br/>(window.agyVault)"]
-  UI["React 19 Renderer<br/>(MiniSearch + Reader Drawer)"]
+  IPC["Tauri v2 IPC Bridge<br/>(src/lib/vaultBridge.ts)"]
+  UI["React 19 WebView2 UI<br/>(MiniSearch + Reader Drawer)"]
 
   R1 --> Scan
   R2 --> Scan
@@ -132,29 +132,29 @@ flowchart LR
 
 ## Menjalankan dari Source (Development &amp; Packaging)
 
-Pastikan **Node.js 22+** sudah terpasang di Windows.
+Pastikan **Node.js 22+**, **Rust stable (Cargo)**, dan **WebView2** sudah terpasang di Windows.
 
 ```bash
-# 1. Pasang dependensi
+# 1. Pasang dependensi frontend & Tauri CLI
 npm install
 
-# 2. Jalankan mode pengembangan (Vite + Electron)
+# 2. Jalankan mode pengembangan (Vite + Tauri v2)
 npm run dev
 
-# 3. Jalankan pengujian otomatis (Vitest)
+# 3. Jalankan pengujian otomatis frontend (Vitest)
 npm test
 
-# 4. Typecheck & build produksi (renderer + electron)
-npm run build
+# 4. Jalankan pengujian otomatis backend Rust (Cargo)
+cargo test --manifest-path src-tauri/Cargo.toml
 
-# 5. Paketkan aplikasi desktop Windows (folder unpacked)
+# 5. Typecheck & build frontend
+npm run build:web
+
+# 6. Bangun installer Windows NSIS (.exe)
 npm run package:win
-
-# 6. Buat installer Windows (.exe)
-npm run package:installer
 ```
 
-Catatan: `npm run dev:web` hanya menjalankan renderer Vite di browser tanpa bridge Electron (`window.agyVault`), sehingga pemindaian katalog lokal aktif saat dijalankan lewat Electron (`npm run dev` atau hasil build `npm run package:win`).
+Catatan: `npm run dev:web` hanya menjalankan antarmuka Vite di browser tanpa bridge Tauri (`__TAURI_INTERNALS__`), sehingga pemindaian katalog lokal aktif saat dijalankan lewat Tauri (`npm run dev` atau hasil build `npm run package:win`).
 
 ## Informasi Tambahan
 
@@ -162,10 +162,10 @@ Catatan: `npm run dev:web` hanya menjalankan renderer Vite di browser tanpa brid
   <summary><strong>Stack Teknologi</strong></summary>
   <br />
   <ul>
-    <li><strong>Desktop Runtime:</strong> Electron 36, TypeScript, esbuild (CJS bundle untuk main &amp; preload), electron-builder 26.</li>
-    <li><strong>Antarmuka:</strong> React 19, Vite 6, Tailwind CSS v4, Radix / Shadcn-style UI primitives, Phosphor Icons.</li>
+    <li><strong>Desktop Runtime:</strong> Tauri v2, Rust (2021 edition), WebView2 bawaan Windows, NSIS bundler.</li>
+    <li><strong>Antarmuka:</strong> React 19, Vite 6, TypeScript, Tailwind CSS v4, Radix / Shadcn-style UI primitives, Phosphor Icons.</li>
     <li><strong>Gerak &amp; Interaksi:</strong> Motion (transisi drawer/modal/toast), Lenis (scroll halus kanvas utama), GSAP + ScrollTrigger (reveal section tipis dengan dukungan <code>prefers-reduced-motion</code>).</li>
-    <li><strong>Pencarian, Parser &amp; Watcher:</strong> MiniSearch, Chokidar 4, YAML 2, React Markdown + <code>remark-gfm</code> + <code>rehype-sanitize</code>.</li>
+    <li><strong>Pencarian, Parser &amp; Watcher:</strong> MiniSearch (frontend), <code>notify</code> 6 (file watcher Rust), <code>serde_yaml</code>, React Markdown + <code>remark-gfm</code> + <code>rehype-sanitize</code>.</li>
     <li><strong>Tipografi Offline:</strong> <code>Oswald</code> (<code>@fontsource/oswald</code>), <code>Mona Sans</code> (<code>@fontsource-variable/mona-sans</code>), dan <code>JetBrains Mono</code> (<code>@fontsource/jetbrains-mono</code>).</li>
   </ul>
 </details>

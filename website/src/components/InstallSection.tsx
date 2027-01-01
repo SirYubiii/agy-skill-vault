@@ -145,7 +145,7 @@ export function InstallSection({ release }: InstallSectionProps) {
             </pre>
 
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-border-subtle pt-4 text-[0.8125rem]">
-              <span className="text-ink-muted">Perlu Node.js 22+ &amp; Git</span>
+              <span className="text-ink-muted">Perlu Node.js 22+, Rust &amp; Git</span>
               <a
                 href={`${REPO_URL}#readme`}
                 target="_blank"

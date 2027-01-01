@@ -88,7 +88,7 @@ jobs:
           echo "Changed files:"
           echo "$CHANGED_FILES"
 
-          PATTERN='^(src/|electron/|shared/|build/|package\.json$|package-lock\.json$|electron-builder\.yml$|index\.html$|vite\.config\.ts$|tsconfig(\.electron)?\.json$)'
+          PATTERN='^(src/|src-tauri/|shared/|assets/logo\.png$|package\.json$|package-lock\.json$|index\.html$|vite\.config\.ts$|tsconfig\.json$)'
           if echo "$CHANGED_FILES" | grep -Eq "$PATTERN"; then
             echo "needs_installer=true" >> "$GITHUB_OUTPUT"
             echo "Desktop app files changed; running Windows installer build"
@@ -118,14 +118,25 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
       - name: Install dependencies
         run: npm ci
 
-      - name: Build renderer and Electron main
-        run: npm run build
+      - name: Run frontend unit tests
+        run: npm test
 
-      - name: Package Windows NSIS installer
-        run: npx electron-builder --win --x64 --publish never
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Tauri v2 Windows NSIS installer
+        run: npx tauri build --bundles nsis
 
       - name: Collect installer metadata and SHA-256
         id: meta
@@ -138,23 +149,29 @@ jobs:
           } else {
             $tag = "v$version"
           }
-          $exe = Get-ChildItem -Path release -Filter "*.exe" | Where-Object { $_.Name -notlike "*blockmap*" } | Sort-Object Length -Descending | Select-Object -First 1
+          $nsisDir = "src-tauri/target/release/bundle/nsis"
+          $exe = Get-ChildItem -Path $nsisDir -Filter "*.exe" | Sort-Object Length -Descending | Select-Object -First 1
           if (-not $exe) {
-            throw "Installer .exe not found in release/"
+            throw "Installer .exe not found in $nsisDir"
           }
-          $hash = (Get-FileHash -Algorithm SHA256 -Path $exe.FullName).Hash.ToLowerInvariant()
+          $outDir = "dist-nsis"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $assetName = "AGY-Skill-Vault-$version-win-x64-setup.exe"
+          $destPath = Join-Path $outDir $assetName
+          Copy-Item -Path $exe.FullName -Destination $destPath -Force
+          $stagedExe = Get-Item -Path $destPath
+
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $stagedExe.FullName).Hash.ToLowerInvariant()
           $builtAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
-          "filename=$($exe.Name)" >> $env:GITHUB_OUTPUT
+          "filename=$assetName" >> $env:GITHUB_OUTPUT
           "sha256=$hash" >> $env:GITHUB_OUTPUT
-          "size_bytes=$($exe.Length)" >> $env:GITHUB_OUTPUT
+          "size_bytes=$($stagedExe.Length)" >> $env:GITHUB_OUTPUT
           "built_at=$builtAt" >> $env:GITHUB_OUTPUT
 
-          $assetName = $exe.Name
-          $encodedAsset = [System.Uri]::EscapeDataString($assetName)
-          $downloadUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$encodedAsset"
+          $downloadUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$assetName"
           $releaseUrl = "https://github.com/${{ github.repository }}/releases/tag/$tag"
 
           $meta = [ordered]@{
@@ -164,19 +181,19 @@ jobs:
             downloadUrl  = $downloadUrl
             releaseUrl   = $releaseUrl
             sha256       = $hash
-            sizeBytes    = $exe.Length
+            sizeBytes    = $stagedExe.Length
             builtAt      = $builtAt
             repo         = "${{ github.repository }}"
           }
-          $meta | ConvertTo-Json -Depth 4 | Set-Content -Path "release/release.json" -Encoding UTF8
+          $meta | ConvertTo-Json -Depth 4 | Set-Content -Path "$outDir/release.json" -Encoding UTF8
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-installer
           path: |
-            release/*.exe
-            release/release.json
+            dist-nsis/AGY-Skill-Vault-*.exe
+            dist-nsis/release.json
           if-no-files-found: error
           retention-days: 14
 
@@ -203,7 +220,7 @@ jobs:
           generate_release_notes: true
           make_latest: "true"
           body: |
-            Installer desktop Windows untuk **AGY Skill Vault** (`${{ needs.build-windows.outputs.tag }}`).
+            Installer desktop Windows (Tauri v2 + WebView2) untuk **AGY Skill Vault** (`${{ needs.build-windows.outputs.tag }}`).
 
             - File: `${{ needs.build-windows.outputs.filename }}`
             - SHA-256: `${{ needs.build-windows.outputs.sha256 }}`
@@ -292,7 +309,7 @@ jobs:
           meta = {
               "version": version,
               "tag": tag,
-              "filename": exe["name"] if exe else "AGY-Skill-Vault-win-x64.exe",
+              "filename": exe["name"] if exe else "AGY-Skill-Vault-setup.exe",
               "downloadUrl": exe["browser_download_url"] if exe else rel.get("html_url"),
               "releaseUrl": rel.get("html_url"),
               "sha256": sha_match.group(1).lower() if sha_match else None,

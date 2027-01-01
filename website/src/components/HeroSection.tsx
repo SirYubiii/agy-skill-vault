@@ -115,7 +115,7 @@ export function HeroSection({ release, loading }: HeroSectionProps) {
             </div>
 
             <p className="mt-4 text-[0.8125rem] font-medium text-ink-secondary">
-              Gratis · 100% Offline · Tanpa Akun &amp; Telemetri
+              Gratis · Ringan (~5-10 MB, Tauri v2 + WebView2) · 100% Offline
             </p>
             <p className="mt-1.5 font-mono text-[0.75rem] text-ink-muted" aria-live="polite">
               {statusText}
