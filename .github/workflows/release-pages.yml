@@ -1,0 +1,168 @@
+name: Build Release & Deploy Download Site
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      filename: ${{ steps.meta.outputs.filename }}
+      sha256: ${{ steps.meta.outputs.sha256 }}
+      size_bytes: ${{ steps.meta.outputs.size_bytes }}
+      built_at: ${{ steps.meta.outputs.built_at }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer and Electron main
+        run: npm run build
+
+      - name: Package Windows NSIS installer
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Collect installer metadata and SHA-256
+        id: meta
+        shell: pwsh
+        run: |
+          $pkg = Get-Content -Raw package.json | ConvertFrom-Json
+          $version = $pkg.version
+          if ("${{ github.ref }}" -like "refs/tags/*") {
+            $tag = "${{ github.ref_name }}"
+          } else {
+            $tag = "v$version"
+          }
+          $exe = Get-ChildItem -Path release -Filter "*.exe" | Where-Object { $_.Name -notlike "*blockmap*" } | Sort-Object Length -Descending | Select-Object -First 1
+          if (-not $exe) {
+            throw "Installer .exe not found in release/"
+          }
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $exe.FullName).Hash.ToLowerInvariant()
+          $builtAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "filename=$($exe.Name)" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          "size_bytes=$($exe.Length)" >> $env:GITHUB_OUTPUT
+          "built_at=$builtAt" >> $env:GITHUB_OUTPUT
+
+          $assetName = $exe.Name
+          $encodedAsset = [System.Uri]::EscapeDataString($assetName)
+          $downloadUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$encodedAsset"
+          $releaseUrl = "https://github.com/${{ github.repository }}/releases/tag/$tag"
+
+          $meta = [ordered]@{
+            version      = $version
+            tag          = $tag
+            filename     = $assetName
+            downloadUrl  = $downloadUrl
+            releaseUrl   = $releaseUrl
+            sha256       = $hash
+            sizeBytes    = $exe.Length
+            builtAt      = $builtAt
+            repo         = "${{ github.repository }}"
+          }
+          $meta | ConvertTo-Json -Depth 4 | Set-Content -Path "release/release.json" -Encoding UTF8
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            release/*.exe
+            release/release.json
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-release:
+    needs: build-windows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist-release
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build-windows.outputs.tag }}
+          name: AGY Skill Vault ${{ needs.build-windows.outputs.tag }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          make_latest: "true"
+          body: |
+            Installer desktop Windows untuk **AGY Skill Vault** (`${{ needs.build-windows.outputs.tag }}`).
+
+            - File: `${{ needs.build-windows.outputs.filename }}`
+            - SHA-256: `${{ needs.build-windows.outputs.sha256 }}`
+            - Halaman download: https://siryubiii.github.io/agy-skill-vault/
+          files: |
+            dist-release/*.exe
+            dist-release/release.json
+
+  deploy-pages:
+    needs:
+      - build-windows
+      - publish-release
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download release metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: release-meta
+
+      - name: Assemble static site
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp -r website/* _site/
+          cp assets/logo.png _site/logo.png
+          cp release-meta/release.json _site/release.json
+          touch _site/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
