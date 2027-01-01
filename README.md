@@ -1,29 +1,138 @@
-# AGY Skill Vault
+<div align="center">
+  <img src="assets/logo.png" alt="Logo AGY Skill Vault" width="84" />
+  <h1>AGY Skill Vault</h1>
+  <p>
+    Katalog desktop Windows baca-saja (<code>read-only</code>) untuk memindai, mengelompokkan,
+    dan membaca seluruh file <code>SKILL.md</code> lokal Antigravity secara cepat.
+  </p>
 
-Katalog lokal dan pembaca baca-saja (`read-only`) untuk seluruh file `SKILL.md` Antigravity di Windows. Aplikasi memindai direktori skill `custom`, `plugin`, dan `builtin` secara rekursif, mengelompokkan plugin multi-skill ke dalam Pack Card terpadu, serta menyimpan kurasi pribadi (pin, tag, kategori kustom, catatan) secara terpisah tanpa menyentuh file sumber.
+  <p>
+    <a href="https://siryubiii.github.io/agy-skill-vault/">
+      <img src="https://img.shields.io/badge/Unduh-siryubiii.github.io-22C55E?style=flat-square&labelColor=0F172A" alt="Situs Unduhan" />
+    </a>
+    <a href="https://github.com/SirYubiii/agy-skill-vault/releases/latest">
+      <img src="https://img.shields.io/github/v/release/SirYubiii/agy-skill-vault?style=flat-square&color=22C55E&labelColor=0F172A" alt="Rilis GitHub Terbaru" />
+    </a>
+    <img src="https://img.shields.io/badge/Platform-Windows%20x64-0F172A?style=flat-square&labelColor=162032" alt="Platform Windows x64" />
+    <img src="https://img.shields.io/badge/Stack-Electron%20%C2%B7%20React%2019%20%C2%B7%20TypeScript-162032?style=flat-square&labelColor=0F172A" alt="Stack Teknologi" />
+  </p>
+
+  <p>
+    <a href="https://siryubiii.github.io/agy-skill-vault/"><strong>Unduh Installer Windows</strong></a>
+    &nbsp;|&nbsp;
+    <a href="https://github.com/SirYubiii/agy-skill-vault/releases/latest">GitHub Releases</a>
+    &nbsp;|&nbsp;
+    <a href="docs/PRD.md">Dokumentasi PRD</a>
+  </p>
+
+  <img src="assets/screenshots/beranda.png" alt="Tampilan Beranda AGY Skill Vault pada 1440x900" width="100%" />
+</div>
+
+<br />
+
+## Tampilan Aplikasi
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/katalog-pack.png" alt="Katalog Pack terpadu dengan badge mirror dan filter" width="100%" />
+      <p><strong>Katalog Pack (Grup Terpadu)</strong><br />Plugin multi-skill tampil sebagai kartu bertumpuk lengkap dengan logo, jumlah skill, badge mirror (<code>+10</code>, <code>+18</code>), filter sumber, kategori, dan switch <code>Tampilkan mirror</code>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/pack-drilldown.png" alt="Halaman Pack Drill-Down Superpowers" width="100%" />
+      <p><strong>Pack Drill-Down</strong><br />Klik pack seperti <code>superpowers</code> untuk menelusuri seluruh isinya dengan breadcrumb kembali, pencarian scoped, filter kategori internal, serta tampilan Grid atau Daftar.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/reader-drawer.png" alt="Reader Drawer SKILL.md systematic-debugging" width="100%" />
+      <p><strong>Pembaca SKILL.md &amp; Kurasi Lokal</strong><br />Slide-over drawer 3 tab (<code>Dokumen</code>, <code>File Bundle</code>, <code>Kurasi &amp; Catatan</code>) dengan render markdown GFM aman, toggle <code>Raw</code>, tombol salin prompt pemicu, pin, tag, dan catatan pribadi.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/command-search.png" alt="Modal pencarian instan Ctrl+K" width="100%" />
+      <p><strong>Pencarian Instan (<code>Ctrl+K</code>)</strong><br />Modal MiniSearch lokal lintas nama, nama folder, kategori, deskripsi, tag, catatan pribadi, dan isi <code>SKILL.md</code> lengkap dengan indikator lokasi kecocokan dan aksi <code>Buka Pack</code>.</p>
+    </td>
+  </tr>
+</table>
+
+<details>
+  <summary><strong>Lihat Mode Split-Screen (768px)</strong></summary>
+  <br />
+  <div align="center">
+    <img src="assets/screenshots/split-screen.png" alt="Tampilan Split-Screen 768x900 AGY Skill Vault" width="520" />
+    <p>Dirancang agar nyaman ditempatkan di samping IDE pada lebar <code>768px</code>: sidebar berpindah ke tombol menu off-canvas, kartu tersusun 2 kolom, tanpa scroll horizontal.</p>
+  </div>
+</details>
 
 ## Fitur Utama
 
-- **Beranda 3 Rak Jujur:** Rak `Sering Dipakai` (berdasarkan pin dan interaksi lokal nyata, dengan cold-start jujur saat 0 riwayat), `Direkomendasikan` (aturan deterministik lokal dengan alasan 1 baris), dan `Jarang / Lama Tidak Dipakai` (ambang default 30 hari, aksi `Buka` dan `Sembunyikan`).
-- **Katalog Pack & Drill-Down:** Mengelompokkan plugin multi-skill ke dalam satu Pack Card bertumpuk yang dapat dibuka untuk menelusuri seluruh isinya lengkap dengan pencarian scoped, serta mode `Semua Skill (Datar)` dan opsi pengelompokan suite `custom`.
-- **Pencarian Instan (`Ctrl+K`):** Pencarian lokal MiniSearch lintas nama, deskripsi, pack, tag, catatan pribadi, dan ringkasan isi seluruh `SKILL.md`.
-- **Reader Drawer `SKILL.md`:** Membaca markdown GFM aman (toggle `Rendered` / `Raw`), melihat perbandingan salinan duplikat (`Identik` / `Berbeda isi`), menelusuri file bundle baca-saja, serta menyalin prompt pemicu, nama, atau path file dalam satu klik.
-- **Kurasi Lokal Non-Destruktif:** Pin/favorit, override kategori (9 kategori otomatis + kategori kustom), tag bebas, catatan pribadi, arsip metadata yatim, dan ekspor/impor cadangan JSON.
-- **Live Filesystem Watcher:** Memantau perubahan file di ketiga direktori skill secara otomatis dengan debounce dan tombol `Pindai Ulang` manual.
+- **Beranda 3 Rak:** Rak `Sering Dipakai` (berdasarkan pin dan interaksi lokal nyata, dengan tampilan cold-start jujur saat belum ada riwayat), `Direkomendasikan` (aturan deterministik lokal dengan alasan 1 baris), serta `Jarang / Lama Tidak Dipakai` dengan pilihan ambang hari dan aksi `Buka` / `Sembunyikan`.
+- **Unified Pack Grouping:** Plugin multi-skill dikelompokkan dalam satu Pack Card bertumpuk yang dapat dibuka ke Pack Drill-Down, berdampingan dengan mode `Semua Skill` (datar) dan opsi pengelompokan suite `custom`.
+- **Live Auto-Update via `chokidar`:** Memantau ketiga direktori skill lokal secara otomatis dengan debounce saat ada skill baru, perubahan, atau penghapusan, plus tombol `Pindai Ulang` manual.
+- **Reader Drawer 3 Tab:**
+  - `Dokumen`: Markdown GFM aman (toggle `Rendered` / `Raw`), blok kode siap salin, frontmatter lengkap, serta perbandingan salinan duplikat (`Identik` / `Berbeda isi`).
+  - `File Bundle`: Pohon file baca-saja untuk menelusuri isi teks ringan di dalam folder skill tanpa mengeksekusi script.
+  - `Kurasi & Catatan`: Pin/favorit, override kategori (9 kategori otomatis + kategori kustom), tag bebas, dan catatan pribadi.
+- **Kurasi Non-Destruktif + Backup JSON:** Seluruh metadata pribadi disimpan terpisah dari folder skill, mendukung arsip `Metadata Yatim` jika file sumber dihapus, serta ekspor/impor cadangan JSON.
+- **Read-Only Guard &amp; 100% Offline:** Tidak pernah memodifikasi file sumber `SKILL.md`, membundel seluruh font lokal, berjalan tanpa akun atau server eksternal, dan tidak membaca kredensial/token.
 
-## Stack Terpilih
+## Unduh &amp; Instalasi Cepat
 
-Aplikasi ini menggunakan arsitektur desktop lokal (Opsi 1):
+1. Unduh installer Windows x64 terbaru (`AGY Skill Vault-*-win-x64.exe`) melalui **[siryubiii.github.io/agy-skill-vault](https://siryubiii.github.io/agy-skill-vault/)** (dilengkapi detail ukuran, tanggal build, dan checksum SHA-256) atau langsung dari **[GitHub Releases](https://github.com/SirYubiii/agy-skill-vault/releases/latest)**.
+2. Jalankan file installer. Jika **Windows SmartScreen** muncul karena aplikasi belum memakai sertifikat penandatanganan berbayar, klik **More info** lalu **Run anyway**.
+3. Buka **AGY Skill Vault**. Aplikasi langsung memindai ketiga direktori skill global Antigravity secara otomatis.
 
-- **Desktop Runtime:** Electron + TypeScript (`esbuild` CJS bundle untuk main & preload process)
-- **Antarmuka:** Vite + React 19 + Tailwind CSS v4 + Radix / Shadcn-style UI primitives + Phosphor Icons
-- **Komponen & Gerak:** `SpotlightCard` (border-follow halus tanpa glow), `Motion` (transisi drawer/modal/toast), `Lenis` (gulir halus kanvas utama), dan `GSAP` + `ScrollTrigger` (reveal section tipis dengan `prefers-reduced-motion`)
-- **Pencarian, Parser & Watcher:** `MiniSearch`, `yaml` (YAML 1.2 + UTF-8 BOM-safe `plugin.json`), `react-markdown` + `remark-gfm` + `rehype-sanitize`, dan `chokidar`
-- **Tipografi Offline:** `@fontsource/oswald`, `@fontsource-variable/mona-sans`, dan `@fontsource/jetbrains-mono` (seluruh font di-bundle lokal)
+## Direktori yang Dipantau &amp; Arsitektur
 
-## Cara Menjalankan
+```mermaid
+flowchart LR
+  subgraph Roots["Direktori Lokal Antigravity (Read-Only)"]
+    R1["custom<br/>~/.gemini/config/skills"]
+    R2["plugin<br/>~/.gemini/config/plugins"]
+    R3["builtin<br/>~/.gemini/antigravity/builtin/skills"]
+  end
 
-Pastikan Node.js 22+ sudah terpasang di Windows.
+  subgraph Main["Electron Main Process"]
+    Scan["Read-Only Scanner<br/>(YAML + plugin.json)"]
+    Watch["Chokidar Watcher<br/>(Debounce Live Update)"]
+    Store["Atomic Curation Store<br/>(%APPDATA%/agy-skill-vault/curation.json)"]
+  end
+
+  IPC["Preload IPC Bridge<br/>(window.agyVault)"]
+  UI["React 19 Renderer<br/>(MiniSearch + Reader Drawer)"]
+
+  R1 --> Scan
+  R2 --> Scan
+  R3 --> Scan
+  R1 --> Watch
+  R2 --> Watch
+  R3 --> Watch
+  Watch --> Scan
+  Scan --> IPC
+  Store --> IPC
+  IPC --> UI
+```
+
+| Sumber | Path Lokal Windows | Keterangan |
+| --- | --- | --- |
+| `custom` | `%USERPROFILE%\.gemini\config\skills` | Skill kustom pengguna (standalone atau suite). |
+| `plugin` | `%USERPROFILE%\.gemini\config\plugins` | Plugin terpasang (dikelompokkan per Pack + status `enabled` allowlist). |
+| `builtin` | `%USERPROFILE%\.gemini\antigravity\builtin\skills` | Skill bawaan sistem Antigravity. |
+
+## Pintasan Keyboard
+
+| Pintasan | Aksi |
+| --- | --- |
+| `Ctrl+K` | Membuka modal pencarian instan lintas seluruh skill, pack, tag, dan catatan. |
+| `/` | Membuka pencarian instan saat fokus tidak berada di kolom input. |
+| `↑` / `↓` | Berpindah hasil pada modal pencarian. |
+| `Enter` | Membuka skill terpilih di Reader Drawer. |
+| `Esc` | Menutup modal pencarian atau Reader Drawer aktif. |
+| `Tab` | Berpindah fokus antar kontrol interaktif dengan indikator fokus kontras tinggi. |
+
+## Menjalankan dari Source (Development &amp; Packaging)
+
+Pastikan **Node.js 22+** sudah terpasang di Windows.
 
 ```bash
 # 1. Pasang dependensi
@@ -41,31 +150,47 @@ npm run build
 # 5. Paketkan aplikasi desktop Windows (folder unpacked)
 npm run package:win
 
-# 6. Buat installer Windows
+# 6. Buat installer Windows (.exe)
 npm run package:installer
 ```
 
-Catatan: `npm run dev:web` hanya membuka renderer Vite di browser tanpa bridge Electron (`window.agyVault`), sehingga katalog lokal aktif saat dijalankan lewat Electron (`npm run dev` atau hasil build `package:win`).
+Catatan: `npm run dev:web` hanya menjalankan renderer Vite di browser tanpa bridge Electron (`window.agyVault`), sehingga pemindaian katalog lokal aktif saat dijalankan lewat Electron (`npm run dev` atau hasil build `npm run package:win`).
 
-## Lokasi Data Lokal
+## Informasi Tambahan
 
-Seluruh metadata pribadi aplikasi disimpan terpisah dari direktori skill di:
+<details>
+  <summary><strong>Stack Teknologi</strong></summary>
+  <br />
+  <ul>
+    <li><strong>Desktop Runtime:</strong> Electron 36, TypeScript, esbuild (CJS bundle untuk main &amp; preload), electron-builder 26.</li>
+    <li><strong>Antarmuka:</strong> React 19, Vite 6, Tailwind CSS v4, Radix / Shadcn-style UI primitives, Phosphor Icons.</li>
+    <li><strong>Gerak &amp; Interaksi:</strong> Motion (transisi drawer/modal/toast), Lenis (scroll halus kanvas utama), GSAP + ScrollTrigger (reveal section tipis dengan dukungan <code>prefers-reduced-motion</code>).</li>
+    <li><strong>Pencarian, Parser &amp; Watcher:</strong> MiniSearch, Chokidar 4, YAML 2, React Markdown + <code>remark-gfm</code> + <code>rehype-sanitize</code>.</li>
+    <li><strong>Tipografi Offline:</strong> <code>Oswald</code> (<code>@fontsource/oswald</code>), <code>Mona Sans</code> (<code>@fontsource-variable/mona-sans</code>), dan <code>JetBrains Mono</code> (<code>@fontsource/jetbrains-mono</code>).</li>
+  </ul>
+</details>
 
-```text
-%APPDATA%\agy-skill-vault\curation.json
-```
+<details>
+  <summary><strong>Penyimpanan Data Lokal &amp; Privasi</strong></summary>
+  <br />
+  <p>Seluruh kurasi pengguna disimpan terpisah dari direktori sumber skill di:</p>
+  <pre><code>%APPDATA%\agy-skill-vault\curation.json</code></pre>
+  <ul>
+    <li>Penulisan memakai mekanisme atomik (tulis ke file sementara <code>.tmp</code> lalu rename).</li>
+    <li>Aplikasi tidak pernah membuat, mengubah, memindahkan, mengganti nama, atau menghapus file <code>SKILL.md</code>, file bundle, <code>plugin.json</code>, maupun <code>config.json</code>.</li>
+    <li>Pembacaan <code>config.json</code> dibatasi hanya mengambil status <code>enabled</code> plugin lewat allowlist dan tidak pernah membaca kredensial atau token.</li>
+    <li>Pratinjau file bundle dilengkapi validasi anti path traversal dan tidak pernah mengeksekusi script dari folder <code>scripts/</code>.</li>
+    <li>Aksi <code>Buka di Explorer</code> dan <code>Buka di Editor</code> memvalidasi bahwa path tujuan berada di dalam salah satu direktori sumber skill yang diizinkan.</li>
+    <li>Tidak ada telemetri, akun, maupun koneksi ke server eksternal.</li>
+  </ul>
+</details>
 
-File tersebut menyimpan pin, kategori kustom, tag, catatan pribadi, riwayat interaksi lokal aplikasi, arsip metadata yatim, dan preferensi tampilan. Penulisan memakai mekanisme atomik (`.tmp` lalu rename).
-
-Direktori sumber skill yang dipindai (read-only):
-
-- `%USERPROFILE%\.gemini\config\skills` (`custom`)
-- `%USERPROFILE%\.gemini\config\plugins` (`plugin`)
-- `%USERPROFILE%\.gemini\antigravity\builtin\skills` (`builtin`)
-
-## Jaminan Read-Only Guard
-
-- Aplikasi **tidak pernah** membuat, mengubah, memindahkan, mengganti nama, atau menghapus file `SKILL.md`, file bundle, `plugin.json`, maupun `config.json`.
-- Pembacaan `config.json` hanya mengambil status `enabled` plugin lewat allowlist dan tidak pernah membaca, menampilkan, atau mengekspor kredensial/token.
-- Pratinjau file bundle dibatasi hanya file teks ringan di dalam direktori skill terkait (dilengkapi validasi path anti-traversal) dan tidak pernah mengeksekusi script dari folder `scripts/`.
-- Aksi `Buka di Explorer` dan `Buka di Editor` memvalidasi bahwa path tujuan berada di dalam salah satu direktori sumber skill yang diizinkan.
+<details>
+  <summary><strong>Dokumen Perancangan</strong></summary>
+  <br />
+  <ul>
+    <li><a href="docs/PRD.md">Product Requirements Document (docs/PRD.md)</a></li>
+    <li><a href="docs/Design.md">Spesifikasi Desain &amp; Token Warna (docs/Design.md)</a></li>
+    <li><a href="design-system/agy-skill-vault/MASTER.md">Master Design System (design-system/agy-skill-vault/MASTER.md)</a></li>
+  </ul>
+</details>
