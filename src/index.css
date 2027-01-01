@@ -1,0 +1,465 @@
+@import "@fontsource/oswald/400.css";
+@import "@fontsource/oswald/500.css";
+@import "@fontsource/oswald/600.css";
+@import "@fontsource/oswald/700.css";
+@import "@fontsource-variable/mona-sans";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "tailwindcss";
+
+/* AGY Skill Vault Design Tokens (Stage 3 Revision)
+ * Synthesized from ui-ux-pro-max (Dark Mode OLED / Code Dark + Run Green),
+ * hermesagent.com typography (Oswald + Mona Sans + JetBrains Mono),
+ * and antislop DURING compliance (zero glow, verified WCAG 2.1 contrast).
+ * All fonts are bundled locally (.woff2) for 100% offline operation.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces (OLED Slate) */
+  --bg-canvas: #0F172A;
+  --bg-sidebar: #0B1120;
+  --bg-inset: #0A101E;
+  --bg-surface: #162032;
+  --bg-surface-hover: #1C2940;
+  --bg-elevated: #1B2336;
+  --bg-active: #24324A;
+  --bg-code: #090E1A;
+  --bg-scrim: rgba(6, 10, 18, 0.68);
+
+  /* Borders */
+  --border-subtle: #1E293B;   /* Structural divider only (non-interactive) */
+  --border-default: #334155;  /* Secondary panel divider (non-interactive) */
+  --border-control: #7C8CA4;  /* Interactive boundary >= 3.77:1 on all surfaces */
+
+  /* Text */
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;      /* >= 5.02:1 on all surfaces */
+  --text-on-accent: #0F172A;  /* 7.83:1 on --accent, 10.25:1 on --accent-hover */
+
+  /* Single Deliberate Accent (Signal Run-Green) */
+  --accent: #22C55E;
+  --accent-hover: #4ADE80;
+  --accent-text: #4ADE80;
+  --accent-subtle: #0C291B;
+  --accent-border: #16A34A;
+
+  /* Semantic Statuses (always paired with icon + text label; OK reuses --accent-*) */
+  --status-warn-text: #FBBF24;
+  --status-warn-bg: #291E08;
+  --status-warn-border: #D97706;
+
+  --status-err-text: #F87171;
+  --status-err-bg: #2A1216;
+  --status-err-border: #DC2626;
+
+  --status-info-text: #93C5FD;
+  --status-info-bg: #102238;
+  --status-info-border: #3B82F6;
+
+  /* Typography (hermesagent.com + ui-ux-pro-max) */
+  --font-heading: "Oswald", "Segoe UI Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Mona Sans Variable", "Mona Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+
+  /* Spacing Scale (ui-ux-pro-max Density 8/10) */
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+
+  /* Radius */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-full: 9999px;
+
+  /* Elevation */
+  --shadow-none: none;
+  --shadow-popover: 0 4px 12px rgba(2, 6, 23, 0.40);
+  --shadow-drawer: -10px 0 28px rgba(2, 6, 23, 0.52);
+  --shadow-modal: 0 20px 44px rgba(2, 6, 23, 0.65);
+
+  /* Z-index layers */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-sheet: 20;
+  --z-drawer: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+
+  /* Shell Dimensions */
+  --topbar-height: 52px;
+  --statusbar-height: 32px;
+  --sidebar-width: 244px;
+  --sidebar-collapsed: 56px;
+  --drawer-width: min(580px, 46vw);
+  --drawer-width-expanded: min(820px, 68vw);
+  --reader-max-ch: 72ch;
+
+  /* Motion (MOTION 1 / Pro Max Subtle 2/10) */
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-exit: 120ms;
+  --duration-fast: 150ms;
+  --duration-panel: 180ms;
+  --duration-reveal: 300ms;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-sidebar: var(--bg-sidebar);
+  --color-inset: var(--bg-inset);
+  --color-surface: var(--bg-surface);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-active: var(--bg-active);
+  --color-elevated: var(--bg-elevated);
+  --color-code: var(--bg-code);
+
+  --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-control: var(--border-control);
+
+  --color-ink-primary: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-on-accent: var(--text-on-accent);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-border: var(--accent-border);
+
+  --color-warn: var(--status-warn-text);
+  --color-warn-bg: var(--status-warn-bg);
+  --color-warn-border: var(--status-warn-border);
+
+  --color-err: var(--status-err-text);
+  --color-err-bg: var(--status-err-bg);
+  --color-err-border: var(--status-err-border);
+
+  --color-info: var(--status-info-text);
+  --color-info-bg: var(--status-info-bg);
+  --color-info-border: var(--status-info-border);
+
+  --font-heading: var(--font-heading);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+}
+
+/* Base layer: affordances, focus-not-obscured & keyboard focus */
+@layer base {
+  html {
+    scroll-padding-top: calc(var(--topbar-height) + 12px);
+    scroll-padding-bottom: calc(var(--statusbar-height) + 16px);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.56;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-hover);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Crisp dark scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0B1120;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--bg-sidebar);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #334155;
+  border-radius: 4px;
+  border: 2px solid var(--bg-sidebar);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
+}
+
+/* Stacked top-edge motif for multi-skill Pack Cards (echoes assets/logo.png) */
+.pack-card-stack {
+  position: relative;
+}
+
+.pack-card-stack::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 10px;
+  right: 10px;
+  height: 4px;
+  background-color: var(--bg-active);
+  border: 1px solid var(--border-default);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  pointer-events: none;
+  transition: border-color var(--duration-fast) var(--ease-calm),
+    background-color var(--duration-fast) var(--ease-calm);
+}
+
+.pack-card-stack:hover::before,
+.pack-card-stack:focus-visible::before {
+  border-color: var(--border-control);
+}
+
+/* Long SKILL.md markdown reader typography (up to 1,500 lines / 102 KB) */
+.prose-skill {
+  max-width: var(--reader-max-ch);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+
+.prose-skill.prose-skill-expanded {
+  font-size: 0.9375rem;
+  line-height: 1.68;
+}
+
+.prose-skill h1,
+.prose-skill h2,
+.prose-skill h3,
+.prose-skill h4 {
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  scroll-margin-top: 16px;
+}
+
+.prose-skill h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.prose-skill h2 {
+  font-size: 1.2rem;
+  font-weight: 500;
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.prose-skill h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-top: 1.25rem;
+  margin-bottom: 0.45rem;
+}
+
+.prose-skill h4 {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.35rem;
+}
+
+.prose-skill p {
+  margin-top: 0;
+  margin-bottom: 0.8rem;
+}
+
+.prose-skill ul,
+.prose-skill ol {
+  margin-top: 0;
+  margin-bottom: 0.85rem;
+  padding-left: 1.35rem;
+}
+
+.prose-skill ul {
+  list-style-type: disc;
+}
+
+.prose-skill ol {
+  list-style-type: decimal;
+}
+
+.prose-skill li {
+  margin-bottom: 0.3rem;
+}
+
+.prose-skill li > ul,
+.prose-skill li > ol {
+  margin-top: 0.3rem;
+  margin-bottom: 0.3rem;
+}
+
+.prose-skill a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prose-skill a:hover {
+  color: var(--text-primary);
+}
+
+.prose-skill strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.prose-skill blockquote {
+  margin: 0.9rem 0;
+  padding: 0.55rem 0.9rem;
+  border-left: 2px solid var(--accent-border);
+  background-color: var(--bg-inset);
+  color: var(--text-secondary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.prose-skill hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 1.25rem 0;
+}
+
+.prose-skill :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+  background-color: var(--bg-code);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.1em 0.35em;
+}
+
+.prose-skill pre {
+  margin: 0.85rem 0;
+  background-color: var(--bg-code);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.prose-skill pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.prose-skill .table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0.9rem 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.prose-skill table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.prose-skill thead {
+  background-color: var(--bg-inset);
+}
+
+.prose-skill th,
+.prose-skill td {
+  text-align: left;
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.prose-skill th {
+  color: var(--text-primary);
+  font-weight: 600;
+  border-bottom-color: var(--border-default);
+}
+
+.prose-skill tr:last-child td {
+  border-bottom: none;
+}
+
+.prose-skill input[type="checkbox"] {
+  accent-color: var(--accent);
+  margin-right: 0.4rem;
+}
+
+/* Reduced motion guard */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
